@@ -127,6 +127,18 @@
     <main class="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 scroll-smooth relative">
         <div class="max-w-7xl mx-auto space-y-6 relative">
 
+            <!-- 分頁切換 (Mode Switcher) -->
+            <div class="flex justify-center mb-2 animate-fade-in relative z-10">
+                <div class="bg-slate-200/60 p-1.5 rounded-xl inline-flex shadow-inner">
+                    <button id="modeBugBtn" onclick="setMode('bug')" class="px-6 sm:px-10 py-2.5 rounded-lg font-bold transition-all bg-white text-indigo-700 shadow-sm flex items-center gap-2">
+                        <i class="ph ph-bug text-lg"></i> 品檢 Bug 分析
+                    </button>
+                    <button id="modeSatBtn" onclick="setMode('satisfaction')" class="px-6 sm:px-10 py-2.5 rounded-lg font-bold transition-all text-slate-500 hover:text-slate-700 flex items-center gap-2">
+                        <i class="ph ph-smiley text-lg"></i> 滿意度問卷分析
+                    </button>
+                </div>
+            </div>
+
             <!-- Control Panel (Uploads & Settings) -->
             <section id="importSection" class="glass-panel p-6 sm:p-8 relative overflow-hidden animate-fade-in">
                 <!-- 裝飾背景圈圈 -->
@@ -150,9 +162,9 @@
                             class="w-16 h-16 bg-white rounded-full shadow-sm flex items-center justify-center mb-4 group-hover:shadow-md transition-all">
                             <i class="ph ph-file-xls text-4xl text-indigo-500"></i>
                         </div>
-                        <span
+                        <span id="uploadHint"
                             class="font-bold text-lg text-slate-700 group-hover:text-indigo-700 transition-colors">拖曳檔案至此，或點擊上傳「案件、BUG統計.xlsx」</span>
-                        <span class="text-sm text-slate-500 mt-2">系統會自動解析檔案中的「案件統計」與「BUG統計」分頁</span>
+                        <span id="uploadSubHint" class="text-sm text-slate-500 mt-2">系統會自動解析檔案中的「案件統計」與「BUG統計」分頁</span>
 
                         <!-- 成功選取檔案的標籤 -->
                         <div class="mt-4 hidden" id="excelFileNameBadge">
@@ -267,11 +279,11 @@
                     <!-- Stat 2 -->
                     <div
                         class="glass-panel p-5 relative overflow-hidden group hover:-translate-y-1 transition-transform border-t-4 border-t-emerald-500">
-                        <i
+                        <i id="statIcon2"
                             class="ph ph-bug absolute -bottom-4 -right-4 text-8xl text-emerald-50 opacity-50 group-hover:scale-110 transition-transform"></i>
                         <div class="relative z-10">
-                            <div class="text-sm text-slate-500 font-semibold mb-1">提報 Bug 總量</div>
-                            <div class="text-3xl font-black text-slate-800" id="statTotalBugs">0</div>
+                            <div class="text-sm text-slate-500 font-semibold mb-1" id="statTitle2">提報 Bug 總量</div>
+                            <div class="text-3xl font-black text-slate-800" id="statValue2">0</div>
                         </div>
                     </div>
                     <!-- Stat 3 -->
@@ -280,8 +292,8 @@
                         <i
                             class="ph ph-star absolute -bottom-4 -right-4 text-8xl text-amber-50 opacity-50 group-hover:scale-110 transition-transform"></i>
                         <div class="relative z-10">
-                            <div class="text-sm text-slate-500 font-semibold mb-1">團隊平均總分</div>
-                            <div class="text-3xl font-black text-slate-800" id="statAvgScore">0</div>
+                            <div class="text-sm text-slate-500 font-semibold mb-1" id="statTitle3">團隊平均總分</div>
+                            <div class="text-3xl font-black text-slate-800" id="statValue3">0</div>
                         </div>
                     </div>
                     <!-- Stat 4 -->
@@ -290,7 +302,7 @@
                         <i
                             class="ph ph-crown absolute -bottom-4 -right-4 text-8xl text-rose-50 opacity-50 group-hover:scale-110 transition-transform"></i>
                         <div class="relative z-10">
-                            <div class="text-sm text-slate-500 font-semibold mb-1">當前積分 MVP</div>
+                            <div class="text-sm text-slate-500 font-semibold mb-1">最高分 MVP</div>
                             <div class="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-rose-500 to-orange-500"
                                 id="statMVP">-</div>
                         </div>
@@ -299,7 +311,7 @@
 
                 <!-- Charts Section -->
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <div class="glass-panel p-6 lg:col-span-2">
+                    <div id="barChartContainer" class="glass-panel p-6 lg:col-span-2 transition-all">
                         <div class="flex items-center gap-2 mb-6">
                             <div class="w-8 h-8 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center"><i
                                     class="ph ph-chart-bar text-lg"></i></div>
@@ -309,7 +321,7 @@
                             <canvas id="barChart"></canvas>
                         </div>
                     </div>
-                    <div class="glass-panel p-6 flex flex-col">
+                    <div id="radarChartContainer" class="glass-panel p-6 flex flex-col transition-all">
                         <div class="flex items-center gap-2 mb-2">
                             <div
                                 class="w-8 h-8 rounded-md bg-purple-50 text-purple-600 flex items-center justify-center">
@@ -347,40 +359,8 @@
 
                     <div class="table-container">
                         <table class="w-full text-left border-collapse text-sm">
-                            <thead>
-                                <tr>
-                                    <th class="p-4 border-b font-bold text-slate-600 cursor-pointer hover:bg-slate-200/50 transition-colors"
-                                        onclick="sortTable(0)">排名 <i
-                                            class="ph ph-caret-up-down inline text-slate-400"></i></th>
-                                    <th class="p-4 border-b font-bold text-slate-600 cursor-pointer hover:bg-slate-200/50 transition-colors"
-                                        onclick="sortTable(1)">姓名 <i
-                                            class="ph ph-caret-up-down inline text-slate-400"></i></th>
-                                    <th class="p-4 border-b font-bold text-slate-600 cursor-pointer hover:bg-slate-200/50 transition-colors"
-                                        onclick="sortTable(2)">負責案量 <i
-                                            class="ph ph-caret-up-down inline text-slate-400"></i></th>
-                                    <th class="p-4 border-b font-bold text-slate-600 cursor-pointer hover:bg-slate-200/50 transition-colors"
-                                        onclick="sortTable(3)">執行測項數 <i
-                                            class="ph ph-caret-up-down inline text-slate-400"></i></th>
-                                    <th class="p-4 border-b font-bold text-slate-600 cursor-pointer hover:bg-slate-200/50 transition-colors"
-                                        onclick="sortTable(4)">提報 Bug <i
-                                            class="ph ph-caret-up-down inline text-slate-400"></i></th>
-                                    <th class="p-4 border-b font-bold text-slate-600 text-center" title="權重: 5分">A級
-                                        <span class="text-[10px] font-normal text-slate-400 block -mt-1">(x5)</span>
-                                    </th>
-                                    <th class="p-4 border-b font-bold text-slate-600 text-center" title="權重: 3分">B級
-                                        <span class="text-[10px] font-normal text-slate-400 block -mt-1">(x3)</span>
-                                    </th>
-                                    <th class="p-4 border-b font-bold text-slate-600 text-center" title="權重: 2分">C級
-                                        <span class="text-[10px] font-normal text-slate-400 block -mt-1">(x2)</span>
-                                    </th>
-                                    <th class="p-4 border-b font-bold text-slate-600 text-center" title="權重: 4分">D級
-                                        <span class="text-[10px] font-normal text-slate-400 block -mt-1">(x4)</span>
-                                    </th>
-                                    <th class="p-4 border-b font-bold text-indigo-700 cursor-pointer hover:bg-indigo-100/50 bg-indigo-50/50 transition-colors"
-                                        title="MIN(100, [(A×5)+(B×3)+(C×2)+(D×4)] ÷ 執行測項總數 × 100)"
-                                        onclick="sortTable(9)">總分 <i class="ph ph-caret-up-down inline opacity-70"></i>
-                                    </th>
-                                </tr>
+                            <thead id="dynamicTableHeader">
+                                <!-- 這裡的標頭會透過 JS 根據當前模式動態產生 -->
                             </thead>
                             <tbody id="kpiTableBody" class="divide-y divide-slate-100 bg-white">
                                 <!-- Data will be injected here -->
@@ -389,11 +369,11 @@
                     </div>
                 </section>
 
-                <!-- KPI Guide -->
-                <div class="mt-2 bg-slate-50 border border-slate-200 p-5 rounded-xl shadow-sm space-y-4">
+                <!-- KPI Guide (BUG 分析版) -->
+                <div id="kpiGuideBug" class="mt-2 bg-slate-50 border border-slate-200 p-5 rounded-xl shadow-sm space-y-4">
                     <div class="flex items-center gap-2">
                         <i class="ph ph-info text-indigo-500 text-xl"></i>
-                        <strong class="text-slate-700 text-base">KPI 總分計算說明</strong>
+                        <strong class="text-slate-700 text-base">Bug KPI 總分計算說明</strong>
                     </div>
 
                     <!-- Bug 等級說明 -->
@@ -449,13 +429,46 @@
                     </div>
                 </div>
 
+                <!-- KPI Guide (滿意度分析版) -->
+                <div id="kpiGuideSat" class="hidden mt-2 bg-slate-50 border border-slate-200 p-5 rounded-xl shadow-sm space-y-4">
+                    <div class="flex items-center gap-2">
+                        <i class="ph ph-info text-indigo-500 text-xl"></i>
+                        <strong class="text-slate-700 text-base">溝通協作 (問卷滿意度) 總分計算說明</strong>
+                    </div>
+
+                    <div class="text-sm text-slate-600 leading-relaxed bg-white border border-slate-200 rounded-xl p-4">
+                        <div class="font-bold text-slate-700 mb-2">📊 佔比與換算邏輯</div>
+                        <ol class="space-y-2 list-none">
+                            <li><span class="inline-block w-5 h-5 bg-indigo-100 text-indigo-700 rounded-full text-xs font-bold text-center leading-5 mr-1">1</span>每一案件問卷滿意度評分為 <strong>4～20 分</strong>。</li>
+                            <li><span class="inline-block w-5 h-5 bg-indigo-100 text-indigo-700 rounded-full text-xs font-bold text-center leading-5 mr-1">2</span>每月結算時，先將該人員當月 <strong class="text-indigo-600">所有案件滿意度分數加總</strong>。</li>
+                            <li><span class="inline-block w-5 h-5 bg-indigo-100 text-indigo-700 rounded-full text-xs font-bold text-center leading-5 mr-1">3</span>將加總分數 <strong class="text-indigo-600">除以問卷數量</strong>，取得 <strong>當月平均滿意度分數</strong>。</li>
+                            <li><span class="inline-block w-5 h-5 bg-indigo-100 text-indigo-700 rounded-full text-xs font-bold text-center leading-5 mr-1">4</span>因單一案件滿意度滿分為 20 分，而 KPI 此項滿分為 60 分，故需進行比例換算。</li>
+                            <li><span class="inline-block w-5 h-5 bg-emerald-100 text-emerald-700 rounded-full text-xs font-bold text-center leading-5 mr-1">5</span>換算方式為 <strong class="text-emerald-600 text-base">平均滿意度 × 3</strong>，即為本項最終得分。</li>
+                        </ol>
+                        <div class="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-500 flex items-center gap-1.5">
+                            <i class="ph ph-file-xls"></i>
+                            <span>系統會讀取檔案第一分頁，以 <strong>B 欄 (開始時間)</strong> 篩選日期，並擷取 <strong>H/N (早班/分數)</strong> 與 <strong>O/U (中班/分數)</strong> 進行結算。<br>
+                            （平均滿意度四捨五入至小數點後最多兩位，最終得分四捨五入取整數。正職若無問卷資料，最終得分以滿分 60 計算）</span>
+                        </div>
+                    </div>
+                </div>
+
             </div>
         </div>
     </main>
 
     <script>
+        // --- Utilities (四捨五入，最多小數點後兩位) ---
+        function formatScore(num) {
+            if (isNaN(num) || num === null || num === undefined) return '0';
+            // 四捨五入至小數點後兩位，並轉為字串
+            // 若為 29 則顯示 "29"，28.453 則顯示 "28.45"
+            return (Math.round(num * 100) / 100).toString();
+        }
+
         // --- State Management ---
-        let globalKpiData = [];
+        let currentMode = 'bug'; // 'bug' or 'satisfaction'
+        let globalCurrentData = []; 
         let currentTab = 'inHouse'; // 'inHouse' or 'outsource'
         let inHouseSetGlobal = new Set();
         let barChartInstance = null;
@@ -466,6 +479,7 @@
         document.addEventListener('DOMContentLoaded', () => {
             const dropZone = document.getElementById('dropZone');
             const fileInput = document.getElementById('excelFile');
+            renderTableHeaders(); // Initialize headers based on default mode
 
             // 阻止瀏覽器預設的拖曳行為 (避免直接開啟檔案)
             ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
@@ -507,6 +521,64 @@
         });
 
         // --- UI Interactions ---
+        function setMode(mode) {
+            currentMode = mode;
+            const bugBtn = document.getElementById('modeBugBtn');
+            const satBtn = document.getElementById('modeSatBtn');
+            const uploadHint = document.getElementById('uploadHint');
+            const uploadSubHint = document.getElementById('uploadSubHint');
+
+            if (mode === 'bug') {
+                bugBtn.className = 'px-6 sm:px-10 py-2.5 rounded-lg font-bold transition-all bg-white text-indigo-700 shadow-sm flex items-center gap-2';
+                satBtn.className = 'px-6 sm:px-10 py-2.5 rounded-lg font-bold transition-all text-slate-500 hover:text-slate-700 flex items-center gap-2';
+                uploadHint.textContent = '拖曳檔案至此，或點擊上傳「案件、BUG統計.xlsx」';
+                uploadSubHint.textContent = '系統會自動解析檔案中的「案件統計」與「BUG統計」分頁';
+            } else {
+                satBtn.className = 'px-6 sm:px-10 py-2.5 rounded-lg font-bold transition-all bg-white text-indigo-700 shadow-sm flex items-center gap-2';
+                bugBtn.className = 'px-6 sm:px-10 py-2.5 rounded-lg font-bold transition-all text-slate-500 hover:text-slate-700 flex items-center gap-2';
+                uploadHint.textContent = '拖曳檔案至此，或點擊上傳「滿意度問卷.xlsx」';
+                uploadSubHint.textContent = '系統將自動讀取第一分頁的 B, H, N, O, U 欄位進行滿意度計算';
+            }
+            
+            // Clear current file choice when switching modes to avoid confusion
+            document.getElementById('excelFile').value = '';
+            document.getElementById('excelFileNameBadge').classList.add('hidden');
+            
+            renderTableHeaders(); // Update headers ready for new mode
+            backToImport();
+        }
+
+        function renderTableHeaders() {
+            const thead = document.getElementById('dynamicTableHeader');
+            if (currentMode === 'bug') {
+                thead.innerHTML = `
+                    <tr>
+                        <th class="p-4 border-b font-bold text-slate-600 cursor-pointer hover:bg-slate-200/50 transition-colors" onclick="sortTable(0)">排名 <i class="ph ph-caret-up-down inline text-slate-400"></i></th>
+                        <th class="p-4 border-b font-bold text-slate-600 cursor-pointer hover:bg-slate-200/50 transition-colors" onclick="sortTable(1)">姓名 <i class="ph ph-caret-up-down inline text-slate-400"></i></th>
+                        <th class="p-4 border-b font-bold text-slate-600 cursor-pointer hover:bg-slate-200/50 transition-colors" onclick="sortTable(2)">負責案量 <i class="ph ph-caret-up-down inline text-slate-400"></i></th>
+                        <th class="p-4 border-b font-bold text-slate-600 cursor-pointer hover:bg-slate-200/50 transition-colors" onclick="sortTable(3)">執行測項數 <i class="ph ph-caret-up-down inline text-slate-400"></i></th>
+                        <th class="p-4 border-b font-bold text-slate-600 cursor-pointer hover:bg-slate-200/50 transition-colors" onclick="sortTable(4)">提報 Bug <i class="ph ph-caret-up-down inline text-slate-400"></i></th>
+                        <th class="p-4 border-b font-bold text-slate-600 text-center" title="權重: 5分">A級<span class="text-[10px] font-normal text-slate-400 block -mt-1">(x5)</span></th>
+                        <th class="p-4 border-b font-bold text-slate-600 text-center" title="權重: 3分">B級<span class="text-[10px] font-normal text-slate-400 block -mt-1">(x3)</span></th>
+                        <th class="p-4 border-b font-bold text-slate-600 text-center" title="權重: 2分">C級<span class="text-[10px] font-normal text-slate-400 block -mt-1">(x2)</span></th>
+                        <th class="p-4 border-b font-bold text-slate-600 text-center" title="權重: 4分">D級<span class="text-[10px] font-normal text-slate-400 block -mt-1">(x4)</span></th>
+                        <th class="p-4 border-b font-bold text-indigo-700 cursor-pointer hover:bg-indigo-100/50 bg-indigo-50/50 transition-colors" title="MIN(100, [(A×5)+(B×3)+(C×2)+(D×4)] ÷ 執行測項總數 × 100)" onclick="sortTable(9)">總分 <i class="ph ph-caret-up-down inline opacity-70"></i></th>
+                    </tr>
+                `;
+            } else {
+                thead.innerHTML = `
+                    <tr>
+                        <th class="p-4 border-b font-bold text-slate-600 cursor-pointer hover:bg-slate-200/50 transition-colors" onclick="sortTable(0)">排名 <i class="ph ph-caret-up-down inline text-slate-400"></i></th>
+                        <th class="p-4 border-b font-bold text-slate-600 cursor-pointer hover:bg-slate-200/50 transition-colors" onclick="sortTable(1)">姓名 <i class="ph ph-caret-up-down inline text-slate-400"></i></th>
+                        <th class="p-4 border-b font-bold text-slate-600 cursor-pointer hover:bg-slate-200/50 transition-colors" onclick="sortTable(2)">問卷數量 <i class="ph ph-caret-up-down inline text-slate-400"></i></th>
+                        <th class="p-4 border-b font-bold text-slate-600 cursor-pointer hover:bg-slate-200/50 transition-colors" onclick="sortTable(3)">滿意度總分 <i class="ph ph-caret-up-down inline text-slate-400"></i></th>
+                        <th class="p-4 border-b font-bold text-slate-600 cursor-pointer hover:bg-slate-200/50 transition-colors" onclick="sortTable(4)">平均滿意度 <i class="ph ph-caret-up-down inline text-slate-400"></i></th>
+                        <th class="p-4 border-b font-bold text-emerald-700 cursor-pointer hover:bg-emerald-100/50 bg-emerald-50/50 transition-colors" title="平均滿意度 × 3" onclick="sortTable(5)">最終得分 (x3) <i class="ph ph-caret-up-down inline opacity-70"></i></th>
+                    </tr>
+                `;
+            }
+        }
+
         function updateFileName(inputId, displayId) {
             const input = document.getElementById(inputId);
             const display = document.getElementById(displayId);
@@ -537,7 +609,6 @@
             document.getElementById('endDate').value = '';
         }
 
-        // 新增：切換回匯入面板
         function backToImport() {
             document.getElementById('dashboardContent').classList.add('hidden');
             document.getElementById('dashboardContent').classList.remove('animate-fade-in');
@@ -570,7 +641,7 @@
             updateViewForTab();
         }
 
-        // --- 強化的欄位抓取邏輯 ---
+        // --- 強化的欄位抓取邏輯 (For Bug Analysis Objects) ---
         function getColumnValue(row, possibleKeys) {
             const keys = Object.keys(row);
 
@@ -592,7 +663,7 @@
         }
 
         // --- Excel Parsing Logic ---
-        async function parseExcel(file) {
+        async function parseBugExcel(file) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
                 reader.onload = function (e) {
@@ -609,7 +680,7 @@
                             if (lowerName.includes('bug')) bugsSheetName = name;
                         });
 
-                        // 如果有關鍵字沒命中，但檔案分頁大於等於2，強制分配
+                        // 強制分配
                         if (workbook.SheetNames.length >= 2) {
                             if (!casesSheetName && !bugsSheetName) {
                                 casesSheetName = workbook.SheetNames[0];
@@ -622,7 +693,7 @@
                         }
 
                         if (!casesSheetName || !bugsSheetName) {
-                            throw new Error(`檔案分頁不足！您上傳的檔案僅有 ${workbook.SheetNames.length} 個分頁(${workbook.SheetNames.join(', ')})。請確認您上傳的是包含「案件統計」與「BUG統計」兩個分頁的 Excel (.xlsx) 檔案，而非單一的 CSV 檔案。`);
+                            throw new Error(`檔案分頁不足！您上傳的檔案僅有 ${workbook.SheetNames.length} 個分頁(${workbook.SheetNames.join(', ')})。請確認您上傳的是包含「案件統計」與「BUG統計」分頁的 Excel 檔案。`);
                         }
 
                         const casesData = XLSX.utils.sheet_to_json(workbook.Sheets[casesSheetName], { defval: "" });
@@ -631,6 +702,27 @@
                         resolve({ casesData, bugsData });
                     } catch (err) {
                         reject(err);
+                    }
+                };
+                reader.onerror = reject;
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        async function parseSatisfactionExcel(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, { type: 'array' });
+                        const sheet = workbook.Sheets[workbook.SheetNames[0]]; // 第一分頁
+                        
+                        // 強制以 A, B, C... 等直行英文字母作為 Key
+                        const rows = XLSX.utils.sheet_to_json(sheet, { header: "A", defval: "" });
+                        resolve(rows);
+                    } catch (err) {
+                        reject(new Error("讀取滿意度問卷失敗，請確認上傳的 Excel 檔案格式是否正確。"));
                     }
                 };
                 reader.onerror = reject;
@@ -648,7 +740,6 @@
             }
 
             showMessage('');
-            // 隱藏匯入面板，顯示 Loading
             document.getElementById('importSection').classList.add('hidden');
             document.getElementById('dashboardContent').classList.add('hidden');
             document.getElementById('dashboardContent').classList.remove('animate-fade-in');
@@ -667,58 +758,89 @@
                     cleanStr.split(' ').forEach(n => { if (n) inHouseSetGlobal.add(n); });
                 }
 
-                const { casesData, bugsData } = await parseExcel(excelFile);
-
-                if (casesData.length === 0 && bugsData.length === 0) {
-                    throw new Error("Excel 內容似乎是空的");
-                }
-
                 const startDateStr = document.getElementById('startDate').value;
                 const endDateStr = document.getElementById('endDate').value;
                 const start = startDateStr ? new Date(startDateStr).setHours(0, 0, 0, 0) : null;
                 const end = endDateStr ? new Date(endDateStr).setHours(23, 59, 59, 999) : null;
 
-                const filterByDate = (row, targetKeys) => {
-                    if (!start && !end) return true;
+                if (currentMode === 'bug') {
+                    const { casesData, bugsData } = await parseBugExcel(excelFile);
 
-                    const dateVal = getColumnValue(row, targetKeys);
-                    if (!dateVal) return true;
-
-                    let rowDate;
-                    if (typeof dateVal === 'number') {
-                        rowDate = new Date(Math.round((dateVal - 25569) * 86400 * 1000));
-                    } else {
-                        rowDate = new Date(dateVal.toString().replace(/-/g, '/'));
+                    if (casesData.length === 0 && bugsData.length === 0) {
+                        throw new Error("Excel 內容似乎是空的");
                     }
 
-                    if (isNaN(rowDate.getTime())) return true;
+                    const filterByDateObj = (row, targetKeys) => {
+                        if (!start && !end) return true;
+                        const dateVal = getColumnValue(row, targetKeys);
+                        if (!dateVal) return true;
 
-                    rowDate.setHours(0, 0, 0, 0);
-                    const checkTime = rowDate.getTime();
+                        let rowDate;
+                        if (typeof dateVal === 'number') {
+                            rowDate = new Date(Math.round((dateVal - 25569) * 86400 * 1000));
+                        } else {
+                            rowDate = new Date(dateVal.toString().replace(/-/g, '/'));
+                        }
 
-                    if (start && checkTime < start) return false;
-                    if (end && checkTime > end) return false;
+                        if (isNaN(rowDate.getTime())) return true;
+                        rowDate.setHours(0, 0, 0, 0);
+                        const checkTime = rowDate.getTime();
+                        if (start && checkTime < start) return false;
+                        if (end && checkTime > end) return false;
+                        return true;
+                    };
 
-                    return true;
-                };
+                    const filteredCases = casesData.filter(row => filterByDateObj(row, ['結案日期', '日期']));
+                    const filteredBugs = bugsData.filter(row => filterByDateObj(row, ['結單日期', '日期']));
 
-                const filteredCases = casesData.filter(row => filterByDate(row, ['結案日期', '日期']));
-                const filteredBugs = bugsData.filter(row => filterByDate(row, ['結單日期', '日期']));
+                    const kpiData = calculateKPIs(filteredCases, filteredBugs);
+                    globalCurrentData = kpiData;
 
-                const kpiData = calculateKPIs(filteredCases, filteredBugs);
-                globalKpiData = kpiData;
+                } else {
+                    // Satisfaction Mode
+                    const rows = await parseSatisfactionExcel(excelFile);
+                    if (rows.length <= 1) {
+                        throw new Error("問卷資料似乎是空的，請確認檔案。");
+                    }
 
-                if (globalKpiData.length === 0) {
+                    const filterByDateLetter = (row, dateColKey) => {
+                        if (!start && !end) return true; 
+                        const dateVal = row[dateColKey];
+                        if (!dateVal || String(dateVal).trim() === '') return true;
+
+                        if (String(dateVal).includes('時間') || String(dateVal).includes('日期')) return true;
+
+                        let rowDate;
+                        if (typeof dateVal === 'number') {
+                            rowDate = new Date(Math.round((dateVal - 25569) * 86400 * 1000));
+                        } else {
+                            rowDate = new Date(String(dateVal).replace(/-/g, '/'));
+                        }
+
+                        if (isNaN(rowDate.getTime())) return true; 
+                        rowDate.setHours(0, 0, 0, 0);
+                        const checkTime = rowDate.getTime();
+                        if (start && checkTime < start) return false;
+                        if (end && checkTime > end) return false;
+                        return true;
+                    };
+
+                    // B欄 = 日期
+                    const filteredRows = rows.filter(row => filterByDateLetter(row, 'B'));
+
+                    const satData = calculateSatisfactionKPIs(filteredRows);
+                    globalCurrentData = satData;
+                }
+
+                if (globalCurrentData.length === 0) {
                     throw new Error("查無有效資料，請檢查 Excel 內容、或放寬日期區間！");
                 }
 
-                // Add minor delay for UX (so user sees loading animation)
                 setTimeout(() => {
                     updateViewForTab();
                     document.getElementById('loadingState').classList.add('hidden');
                     const dashboard = document.getElementById('dashboardContent');
                     dashboard.classList.remove('hidden');
-                    // trigger reflow to restart animation
                     void dashboard.offsetWidth;
                     dashboard.classList.add('animate-fade-in');
                 }, 600);
@@ -726,7 +848,6 @@
             } catch (error) {
                 console.error(error);
                 document.getElementById('loadingState').classList.add('hidden');
-                // 若發生錯誤，退回匯入面板
                 const importSec = document.getElementById('importSection');
                 importSec.classList.remove('hidden');
                 importSec.classList.add('animate-fade-in');
@@ -734,7 +855,7 @@
             }
         }
 
-        // --- Data Aggregation Algorithms ---
+        // --- Aggregation Algorithms: BUG ---
         function calculateKPIs(casesData, bugsData) {
             const personnel = {};
 
@@ -758,12 +879,10 @@
                 const rawItems = getColumnValue(row, ['檢驗表項目數量', '檢驗項目數量', '項目數量', '測項數量']);
                 const testItemsStr = (rawItems || '0').toString().replace(/,/g, '');
                 const testItems = parseInt(testItemsStr, 10);
-
                 const caseId = getColumnValue(row, ['單號', '案件單號', '編號']);
 
                 uniqueOwners.forEach(name => {
-                    if (!personnel[name]) initializePerson(personnel, name);
-
+                    if (!personnel[name]) initializeBugPerson(personnel, name);
                     if (caseId) personnel[name].uniqueCases.add(caseId);
                     personnel[name].testItemsCount += (isNaN(testItems) ? 0 : testItems);
                 });
@@ -792,7 +911,7 @@
                 else if (levelRaw.includes('C')) level = 'C';
                 else if (levelRaw.includes('D')) level = 'D';
 
-                if (!personnel[name]) initializePerson(personnel, name);
+                if (!personnel[name]) initializeBugPerson(personnel, name);
 
                 personnel[name].totalBugs++;
 
@@ -805,12 +924,9 @@
             const resultList = [];
             for (const name in personnel) {
                 const p = personnel[name];
-
                 if (p.uniqueCases.size === 0 && p.totalBugs === 0) continue;
-
                 const caseCount = p.uniqueCases.size;
                 const weightedSum = (p.levelA * 5) + (p.levelB * 3) + (p.levelC * 2) + (p.levelD * 4);
-                // 方案A：先計算原始密度（加權分/測項數），後續再渊一化
                 const rawRate = p.testItemsCount > 0 ? weightedSum / p.testItemsCount : 0;
 
                 resultList.push({
@@ -822,76 +938,177 @@
                     levelB: p.levelB,
                     levelC: p.levelC,
                     levelD: p.levelD,
-                    rawRate: rawRate,       // 用於後續渊一化
-                    totalScore: 0,          // 待渊一化後填入
+                    rawRate: rawRate, 
+                    totalScore: 0,
                     isInHouse: inHouseSetGlobal.has(name)
                 });
             }
 
-            // 方案②：設定底分 60，最高分者得 100、最低得 60，其他人按比例落在中間
             const maxRate = Math.max(...resultList.map(p => p.rawRate), 0.0001);
             resultList.forEach(p => {
+                // 四捨五入至小數點後兩位
                 p.totalScore = Math.round((60 + (p.rawRate / maxRate) * 40) * 100) / 100;
             });
 
             return resultList.sort((a, b) => b.totalScore - a.totalScore);
         }
 
-        function initializePerson(obj, name) {
+        function initializeBugPerson(obj, name) {
             obj[name] = {
-                uniqueCases: new Set(),
-                testItemsCount: 0,
-                totalBugs: 0,
+                uniqueCases: new Set(), testItemsCount: 0, totalBugs: 0,
                 levelA: 0, levelB: 0, levelC: 0, levelD: 0
             };
         }
 
+        // --- Aggregation Algorithms: Satisfaction ---
+        function calculateSatisfactionKPIs(rows) {
+            const personnel = {};
+            
+            // 預先將所有正職名單加入，確保即使沒有問卷資料也會顯示
+            inHouseSetGlobal.forEach(name => {
+                personnel[name] = { count: 0, totalScore: 0 };
+            });
+
+            rows.forEach(row => {
+                const mName = row.H;        
+                const mScoreRaw = row.N;    
+                const eName = row.O;        
+                const eScoreRaw = row.U;    
+
+                if (mName === '早班窗口' || String(mScoreRaw).includes('分數')) return;
+
+                if (mName && String(mName).trim() !== '' && String(mName).trim() !== '無窗口' && String(mName).trim() !== '無') {
+                    const name = String(mName).trim();
+                    if (!personnel[name]) personnel[name] = { count: 0, totalScore: 0 };
+                    const mScore = parseFloat(mScoreRaw);
+                    if (!isNaN(mScore)) {
+                        personnel[name].count++;
+                        personnel[name].totalScore += mScore;
+                    }
+                }
+
+                if (eName && String(eName).trim() !== '' && String(eName).trim() !== '無窗口' && String(eName).trim() !== '無') {
+                    const name = String(eName).trim();
+                    if (!personnel[name]) personnel[name] = { count: 0, totalScore: 0 };
+                    const eScore = parseFloat(eScoreRaw);
+                    if (!isNaN(eScore)) {
+                        personnel[name].count++;
+                        personnel[name].totalScore += eScore;
+                    }
+                }
+            });
+
+            const resultList = [];
+            for (const name in personnel) {
+                const p = personnel[name];
+                
+                // 如果是外包人員且沒有問卷資料，則不顯示
+                if (p.count === 0 && !inHouseSetGlobal.has(name)) continue;
+                
+                let avg = 0;
+                let finalScore = 0;
+
+                if (p.count === 0) {
+                    // 正職沒有問卷資料，預設滿分 60
+                    finalScore = 60;
+                } else {
+                    avg = p.totalScore / p.count;
+                    // 最終得分：四捨五入取整數
+                    finalScore = Math.round(avg * 3);
+                }
+                
+                resultList.push({
+                    name: name,
+                    count: p.count,
+                    totalScore: p.totalScore,
+                    // 平均滿意度維持四捨五入至小數點後兩位儲存
+                    average: Math.round(avg * 100) / 100,
+                    finalScore: finalScore, // 已經是整數
+                    isInHouse: inHouseSetGlobal.has(name)
+                });
+            }
+
+            return resultList.sort((a, b) => b.finalScore - a.finalScore);
+        }
+
         // --- Rendering ---
         function updateViewForTab() {
-            if (globalKpiData.length === 0) return;
+            if (globalCurrentData.length === 0) return;
 
-            const tabData = globalKpiData.filter(p => p.isInHouse === (currentTab === 'inHouse'));
-
+            const tabData = globalCurrentData.filter(p => p.isInHouse === (currentTab === 'inHouse'));
             document.getElementById('statTotalPersons').textContent = tabData.length;
 
-            const totalBugs = tabData.reduce((sum, p) => sum + p.totalBugs, 0);
+            if (currentMode === 'bug') {
+                // --- Bug UI 切換 ---
+                document.getElementById('radarChartContainer').classList.remove('hidden');
+                document.getElementById('barChartContainer').classList.remove('lg:col-span-3');
+                document.getElementById('barChartContainer').classList.add('lg:col-span-2');
+                document.getElementById('kpiGuideBug').classList.remove('hidden');
+                document.getElementById('kpiGuideSat').classList.add('hidden');
 
-            document.getElementById('statTotalBugs').textContent = totalBugs.toLocaleString();
+                document.getElementById('statTitle2').textContent = '提報 Bug 總量';
+                document.getElementById('statIcon2').className = 'ph ph-bug absolute -bottom-4 -right-4 text-8xl text-emerald-50 opacity-50 group-hover:scale-110 transition-transform';
+                const totalBugs = tabData.reduce((sum, p) => sum + p.totalBugs, 0);
+                document.getElementById('statValue2').textContent = totalBugs.toLocaleString();
 
-            const avgScore = tabData.length > 0
-                ? (tabData.reduce((sum, p) => sum + p.totalScore, 0) / tabData.length).toFixed(2)
-                : 0;
-            document.getElementById('statAvgScore').textContent = avgScore;
+                document.getElementById('statTitle3').textContent = '團隊平均總分';
+                const avgScore = tabData.length > 0 ? (tabData.reduce((sum, p) => sum + p.totalScore, 0) / tabData.length) : 0;
+                document.getElementById('statValue3').textContent = formatScore(avgScore);
 
-            document.getElementById('statMVP').textContent = tabData.length > 0 ? tabData[0].name : '無';
+                document.getElementById('statMVP').textContent = tabData.length > 0 ? tabData[0].name : '無';
 
-            renderTable(tabData);
+                renderBugTable(tabData);
 
-            if (tabData.length > 0) {
-                renderBarChart(tabData.slice(0, 15));
-                renderRadarChart(tabData[0]);
+                if (tabData.length > 0) {
+                    renderBarChart(tabData.slice(0, 15), 'totalScore', '總分');
+                    renderRadarChart(tabData[0]);
+                } else {
+                    if (barChartInstance) barChartInstance.destroy();
+                    if (radarChartInstance) radarChartInstance.destroy();
+                    document.getElementById('radarChartTitle').textContent = `個人 Bug 級別雷達圖`;
+                }
+
             } else {
-                if (barChartInstance) barChartInstance.destroy();
-                if (radarChartInstance) radarChartInstance.destroy();
-                document.getElementById('radarChartTitle').textContent = `個人 Bug 級別雷達圖`;
+                // --- Satisfaction UI 切換 ---
+                document.getElementById('radarChartContainer').classList.add('hidden');
+                document.getElementById('barChartContainer').classList.remove('lg:col-span-2');
+                document.getElementById('barChartContainer').classList.add('lg:col-span-3'); // 滿意度圖表展開全版
+                document.getElementById('kpiGuideBug').classList.add('hidden');
+                document.getElementById('kpiGuideSat').classList.remove('hidden');
+
+                document.getElementById('statTitle2').textContent = '總問卷累計數';
+                document.getElementById('statIcon2').className = 'ph ph-file-text absolute -bottom-4 -right-4 text-8xl text-emerald-50 opacity-50 group-hover:scale-110 transition-transform';
+                const totalSurveys = tabData.reduce((sum, p) => sum + p.count, 0);
+                document.getElementById('statValue2').textContent = totalSurveys.toLocaleString();
+
+                document.getElementById('statTitle3').textContent = '團隊平均滿意度';
+                const avgSatScore = tabData.length > 0 ? (tabData.reduce((sum, p) => sum + p.average, 0) / tabData.length) : 0;
+                document.getElementById('statValue3').textContent = formatScore(avgSatScore);
+
+                document.getElementById('statMVP').textContent = tabData.length > 0 ? tabData[0].name : '無';
+
+                renderSatTable(tabData);
+
+                if (tabData.length > 0) {
+                    renderBarChart(tabData.slice(0, 15), 'finalScore', '最終得分(x3)');
+                } else {
+                    if (barChartInstance) barChartInstance.destroy();
+                }
             }
         }
 
-        function renderTable(tabData) {
+        function renderBugTable(tabData) {
             const tbody = document.getElementById('kpiTableBody');
             tbody.innerHTML = '';
-
             if (tabData.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="10" class="text-center p-12 text-slate-400 bg-slate-50"><i class="ph ph-empty text-3xl mb-2 block"></i>此分類下目前無資料</td></tr>`;
                 return;
             }
-
             tabData.forEach((p, index) => {
                 const tr = document.createElement('tr');
                 tr.className = 'hover:bg-indigo-50/50 transition-colors cursor-pointer group';
                 tr.onclick = () => renderRadarChart(p);
 
-                // Top 3 Medals styling
                 let rankVisual = `<span class="text-slate-500 font-medium pl-2">${index + 1}</span>`;
                 if (index === 0) rankVisual = `<div class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-gradient-to-br from-yellow-100 to-amber-200 border border-amber-300 shadow-sm text-amber-700 font-bold text-sm">1</div>`;
                 else if (index === 1) rankVisual = `<div class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-gradient-to-br from-slate-100 to-slate-200 border border-slate-300 shadow-sm text-slate-600 font-bold text-sm">2</div>`;
@@ -907,28 +1124,61 @@
                     <td class="p-4 border-b text-center"><span class="inline-block min-w-[32px] px-2 py-0.5 rounded-md ${p.levelB > 0 ? 'bg-amber-100 text-amber-700 font-bold' : 'text-slate-400'}">${p.levelB}</span></td>
                     <td class="p-4 border-b text-center"><span class="inline-block min-w-[32px] px-2 py-0.5 rounded-md ${p.levelC > 0 ? 'bg-emerald-100 text-emerald-700 font-bold' : 'text-slate-400'}">${p.levelC}</span></td>
                     <td class="p-4 border-b text-center"><span class="inline-block min-w-[32px] px-2 py-0.5 rounded-md ${p.levelD > 0 ? 'bg-blue-100 text-blue-700 font-bold' : 'text-slate-400'}">${p.levelD}</span></td>
-                    <td class="p-4 border-b font-black text-indigo-700 bg-indigo-50/30 group-hover:bg-transparent">${p.totalScore.toFixed(2)}</td>
+                    <td class="p-4 border-b font-black text-indigo-700 bg-indigo-50/30 group-hover:bg-transparent">${formatScore(p.totalScore)}</td>
                 `;
                 tbody.appendChild(tr);
             });
         }
 
-        function renderBarChart(topData) {
+        function renderSatTable(tabData) {
+            const tbody = document.getElementById('kpiTableBody');
+            tbody.innerHTML = '';
+            if (tabData.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center p-12 text-slate-400 bg-slate-50"><i class="ph ph-empty text-3xl mb-2 block"></i>此分類下目前無資料</td></tr>`;
+                return;
+            }
+            tabData.forEach((p, index) => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-emerald-50/50 transition-colors cursor-default group';
+
+                let rankVisual = `<span class="text-slate-500 font-medium pl-2">${index + 1}</span>`;
+                if (index === 0) rankVisual = `<div class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-gradient-to-br from-yellow-100 to-amber-200 border border-amber-300 shadow-sm text-amber-700 font-bold text-sm">1</div>`;
+                else if (index === 1) rankVisual = `<div class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-gradient-to-br from-slate-100 to-slate-200 border border-slate-300 shadow-sm text-slate-600 font-bold text-sm">2</div>`;
+                else if (index === 2) rankVisual = `<div class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-gradient-to-br from-orange-50 to-orange-200 border border-orange-300 shadow-sm text-orange-800 font-bold text-sm">3</div>`;
+
+                tr.innerHTML = `
+                    <td class="p-4 border-b text-center">${rankVisual}</td>
+                    <td class="p-4 border-b font-bold text-emerald-700 transition-colors">${p.name}</td>
+                    <td class="p-4 border-b text-slate-600 font-medium">${p.count.toLocaleString()}</td>
+                    <td class="p-4 border-b text-slate-600">${p.totalScore.toLocaleString()}</td>
+                    <td class="p-4 border-b font-bold text-slate-700">${formatScore(p.average)}</td>
+                    <td class="p-4 border-b font-black text-emerald-700 bg-emerald-50/30 group-hover:bg-transparent">${formatScore(p.finalScore)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderBarChart(topData, valueKey, labelText) {
             const ctx = document.getElementById('barChart').getContext('2d');
             if (barChartInstance) barChartInstance.destroy();
+
+            // Use different color scheme for Satisfaction vs Bug
+            const barColor = currentMode === 'bug' ? 'rgba(79, 70, 229, 0.8)' : 'rgba(16, 185, 129, 0.8)';
+            const barBorderColor = currentMode === 'bug' ? 'rgba(79, 70, 229, 1)' : 'rgba(16, 185, 129, 1)';
+            const hoverColor = currentMode === 'bug' ? 'rgba(99, 102, 241, 1)' : 'rgba(52, 211, 153, 1)';
 
             barChartInstance = new Chart(ctx, {
                 type: 'bar',
                 data: {
                     labels: topData.map(d => d.name),
                     datasets: [{
-                        label: '總分',
-                        data: topData.map(d => d.totalScore),
-                        backgroundColor: 'rgba(79, 70, 229, 0.8)',
-                        borderColor: 'rgba(79, 70, 229, 1)',
+                        label: labelText,
+                        data: topData.map(d => d[valueKey]),
+                        backgroundColor: barColor,
+                        borderColor: barBorderColor,
                         borderWidth: 0,
                         borderRadius: 6,
-                        hoverBackgroundColor: 'rgba(99, 102, 241, 1)'
+                        hoverBackgroundColor: hoverColor
                     }]
                 },
                 options: {
@@ -947,6 +1197,7 @@
         }
 
         function renderRadarChart(personData) {
+            if(currentMode !== 'bug') return; // Satisfaction mode doesn't use radar
             document.getElementById('radarChartTitle').textContent = `[ ${personData.name} ] 級別雷達圖`;
             const ctx = document.getElementById('radarChart').getContext('2d');
             if (radarChartInstance) radarChartInstance.destroy();
@@ -989,23 +1240,25 @@
 
         // --- Utilities ---
         function sortTable(columnIndex) {
-            const keyMap = [
-                'index', 'name', 'cases', 'testItems', 'totalBugs',
-                'levelA', 'levelB', 'levelC', 'levelD',
-                'totalScore'
-            ];
+            const bugKeyMap = ['index', 'name', 'cases', 'testItems', 'totalBugs', 'levelA', 'levelB', 'levelC', 'levelD', 'totalScore'];
+            const satKeyMap = ['index', 'name', 'count', 'totalScore', 'average', 'finalScore'];
+            
+            const keyMap = currentMode === 'bug' ? bugKeyMap : satKeyMap;
             const key = keyMap[columnIndex];
             if (!key) return;
 
             sortDirections[key] = !sortDirections[key];
             const isAsc = sortDirections[key];
 
-            globalKpiData.sort((a, b) => {
+            globalCurrentData.sort((a, b) => {
                 let valA = a[key];
                 let valB = b[key];
 
                 if (key === 'index') {
-                    valA = a.totalScore; valB = b.totalScore;
+                    // fallback to main metric sorting
+                    const sortKey = currentMode === 'bug' ? 'totalScore' : 'finalScore';
+                    valA = a[sortKey]; 
+                    valB = b[sortKey];
                     return isAsc ? valA - valB : valB - valA;
                 }
 
@@ -1020,15 +1273,22 @@
         }
 
         function exportTableToCSV(filename) {
-            const tabData = globalKpiData.filter(p => p.isInHouse === (currentTab === 'inHouse'));
+            const tabData = globalCurrentData.filter(p => p.isInHouse === (currentTab === 'inHouse'));
             if (!tabData || tabData.length === 0) return;
 
             let csv = '\uFEFF';
-            csv += '排名,姓名,負責案件數,執行測項總數,提報Bug總數,A級,B級,C級,D級,總分\n';
-
-            tabData.forEach((row, i) => {
-                csv += `${i + 1},${row.name},${row.cases},${row.testItems},${row.totalBugs},${row.levelA},${row.levelB},${row.levelC},${row.levelD},${row.totalScore.toFixed(2)}\n`;
-            });
+            
+            if (currentMode === 'bug') {
+                csv += '排名,姓名,負責案件數,執行測項總數,提報Bug總數,A級,B級,C級,D級,總分\n';
+                tabData.forEach((row, i) => {
+                    csv += `${i + 1},${row.name},${row.cases},${row.testItems},${row.totalBugs},${row.levelA},${row.levelB},${row.levelC},${row.levelD},${formatScore(row.totalScore)}\n`;
+                });
+            } else {
+                csv += '排名,姓名,問卷數量,滿意度總分,平均滿意度,最終得分\n';
+                tabData.forEach((row, i) => {
+                    csv += `${i + 1},${row.name},${row.count},${row.totalScore},${formatScore(row.average)},${formatScore(row.finalScore)}\n`;
+                });
+            }
 
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const link = document.createElement("a");
