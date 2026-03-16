@@ -378,28 +378,26 @@
 
                     <!-- Bug 等級說明 -->
                     <div>
-                        <div class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Bug 嚴重等級與權重</div>
+                        <div class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">計分 Bug 等級</div>
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">
                             <div class="flex items-center gap-2 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
                                 <span class="font-black text-rose-600 text-base">A 級</span>
-                                <span class="text-rose-500 font-semibold">× 5</span>
+                                <span class="text-rose-500 font-semibold">計分</span>
                                 <span class="text-xs text-slate-500 ml-auto">致命缺陷</span>
                             </div>
-                            <div
-                                class="flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-                                <span class="font-black text-amber-600 text-base">B 級</span>
-                                <span class="text-amber-500 font-semibold">× 3</span>
-                                <span class="text-xs text-slate-500 ml-auto">嚴重缺陷</span>
+                            <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 opacity-50">
+                                <span class="font-black text-slate-500 text-base">B 級</span>
+                                <span class="text-slate-400 font-semibold">不計分</span>
+                                <span class="text-xs text-slate-400 ml-auto">嚴重缺陷</span>
                             </div>
-                            <div
-                                class="flex items-center gap-2 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
-                                <span class="font-black text-emerald-600 text-base">C 級</span>
-                                <span class="text-emerald-500 font-semibold">× 2</span>
-                                <span class="text-xs text-slate-500 ml-auto">一般缺陷</span>
+                            <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 opacity-50">
+                                <span class="font-black text-slate-500 text-base">C 級</span>
+                                <span class="text-slate-400 font-semibold">不計分</span>
+                                <span class="text-xs text-slate-400 ml-auto">一般缺陷</span>
                             </div>
                             <div class="flex items-center gap-2 bg-blue-50 border border-blue-200 rounded-lg px-3 py-2">
                                 <span class="font-black text-blue-600 text-base">D 級</span>
-                                <span class="text-blue-500 font-semibold">× 4</span>
+                                <span class="text-blue-500 font-semibold">計分</span>
                                 <span class="text-xs text-slate-500 ml-auto">規格建議</span>
                             </div>
                         </div>
@@ -407,24 +405,23 @@
 
                     <!-- 計分邏輯說明 -->
                     <div class="text-sm text-slate-600 leading-relaxed bg-white border border-slate-200 rounded-xl p-4">
-                        <div class="font-bold text-slate-700 mb-2">📊 總分計算邏輯</div>
+                        <div class="font-bold text-slate-700 mb-2">📊 總分計算邏輯（滿分 20 分）</div>
                         <ol class="space-y-1.5 list-none">
                             <li><span
-                                    class="inline-block w-5 h-5 bg-indigo-100 text-indigo-700 rounded-full text-xs font-bold text-center leading-5 mr-1">1</span>計算個人抓出的
-                                Bug 加權分：<code
-                                    class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">A數×5 + B數×3 + C數×2 + D數×4</code>
+                                    class="inline-block w-5 h-5 bg-rose-100 text-rose-700 rounded-full text-xs font-bold text-center leading-5 mr-1">1</span>
+                                <strong class="text-rose-600">A 級</strong> Bug 數量：當月每提報 1 個計 <strong>1 分</strong>，<code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">上限 10 分</code>
                             </li>
                             <li><span
-                                    class="inline-block w-5 h-5 bg-indigo-100 text-indigo-700 rounded-full text-xs font-bold text-center leading-5 mr-1">2</span>除以當月執行的測項總數，計算出「每測項平均貢獻分」
+                                    class="inline-block w-5 h-5 bg-blue-100 text-blue-700 rounded-full text-xs font-bold text-center leading-5 mr-1">2</span>
+                                <strong class="text-blue-600">D 級</strong> Bug 數量：當月每提報 1 個計 <strong>1 分</strong>，<code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">上限 10 分</code>
                             </li>
                             <li><span
-                                    class="inline-block w-5 h-5 bg-indigo-100 text-indigo-700 rounded-full text-xs font-bold text-center leading-5 mr-1">3</span>以該月成績最高者為
-                                <strong class="text-indigo-600">100 分</strong>基準，其他人按相同比例換算為 0～100 分
+                                    class="inline-block w-5 h-5 bg-indigo-100 text-indigo-700 rounded-full text-xs font-bold text-center leading-5 mr-1">3</span>
+                                <strong class="text-indigo-600">總分</strong> = A 級得分 + D 級得分，滿分 <strong class="text-indigo-600">20 分</strong>
                             </li>
                         </ol>
                         <div class="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-500">
-                            💡 <strong class="text-slate-600">為什麼要除以測項數？</strong>
-                            確保案件量多的人不佔優勢，分數反映「在負責的工作量內，找到多少有價值的問題」，而非單純比數量。
+                            💡 B 級與 C 級 Bug 僅顯示於表格供參考，<strong class="text-slate-600">不列入總分計算</strong>。
                         </div>
                     </div>
                 </div>
@@ -558,11 +555,11 @@
                         <th class="p-4 border-b font-bold text-slate-600 cursor-pointer hover:bg-slate-200/50 transition-colors" onclick="sortTable(2)">負責案量 <i class="ph ph-caret-up-down inline text-slate-400"></i></th>
                         <th class="p-4 border-b font-bold text-slate-600 cursor-pointer hover:bg-slate-200/50 transition-colors" onclick="sortTable(3)">執行測項數 <i class="ph ph-caret-up-down inline text-slate-400"></i></th>
                         <th class="p-4 border-b font-bold text-slate-600 cursor-pointer hover:bg-slate-200/50 transition-colors" onclick="sortTable(4)">提報 Bug <i class="ph ph-caret-up-down inline text-slate-400"></i></th>
-                        <th class="p-4 border-b font-bold text-slate-600 text-center" title="權重: 5分">A級<span class="text-[10px] font-normal text-slate-400 block -mt-1">(x5)</span></th>
-                        <th class="p-4 border-b font-bold text-slate-600 text-center" title="權重: 3分">B級<span class="text-[10px] font-normal text-slate-400 block -mt-1">(x3)</span></th>
-                        <th class="p-4 border-b font-bold text-slate-600 text-center" title="權重: 2分">C級<span class="text-[10px] font-normal text-slate-400 block -mt-1">(x2)</span></th>
-                        <th class="p-4 border-b font-bold text-slate-600 text-center" title="權重: 4分">D級<span class="text-[10px] font-normal text-slate-400 block -mt-1">(x4)</span></th>
-                        <th class="p-4 border-b font-bold text-indigo-700 cursor-pointer hover:bg-indigo-100/50 bg-indigo-50/50 transition-colors" title="MIN(100, [(A×5)+(B×3)+(C×2)+(D×4)] ÷ 執行測項總數 × 100)" onclick="sortTable(9)">總分 <i class="ph ph-caret-up-down inline opacity-70"></i></th>
+                        <th class="p-4 border-b font-bold text-rose-600 text-center" title="A級 Bug：每個1分，上限10分">A級<span class="text-[10px] font-normal text-rose-400 block -mt-1">(上限10)</span></th>
+                        <th class="p-4 border-b font-bold text-slate-600 text-center">B級<span class="text-[10px] font-normal text-slate-400 block -mt-1">(不計分)</span></th>
+                        <th class="p-4 border-b font-bold text-slate-600 text-center">C級<span class="text-[10px] font-normal text-slate-400 block -mt-1">(不計分)</span></th>
+                        <th class="p-4 border-b font-bold text-blue-600 text-center" title="D級 Bug：每個1分，上限10分">D級<span class="text-[10px] font-normal text-blue-400 block -mt-1">(上限10)</span></th>
+                        <th class="p-4 border-b font-bold text-indigo-700 cursor-pointer hover:bg-indigo-100/50 bg-indigo-50/50 transition-colors" title="總分 = MIN(A級數量, 10) + MIN(D級數量, 10)，滿分20分" onclick="sortTable(9)">總分 <i class="ph ph-caret-up-down inline opacity-70"></i></th>
                     </tr>
                 `;
             } else {
@@ -926,8 +923,11 @@
                 const p = personnel[name];
                 if (p.uniqueCases.size === 0 && p.totalBugs === 0) continue;
                 const caseCount = p.uniqueCases.size;
-                const weightedSum = (p.levelA * 5) + (p.levelB * 3) + (p.levelC * 2) + (p.levelD * 4);
-                const rawRate = p.testItemsCount > 0 ? weightedSum / p.testItemsCount : 0;
+
+                // 新計分邏輯：A級每個1分上限10，D級每個1分上限10，總分最高20
+                const scoreA = Math.min(p.levelA, 10);
+                const scoreD = Math.min(p.levelD, 10);
+                const totalScore = scoreA + scoreD;
 
                 resultList.push({
                     name: name,
@@ -938,17 +938,12 @@
                     levelB: p.levelB,
                     levelC: p.levelC,
                     levelD: p.levelD,
-                    rawRate: rawRate, 
-                    totalScore: 0,
+                    scoreA: scoreA,
+                    scoreD: scoreD,
+                    totalScore: totalScore,
                     isInHouse: inHouseSetGlobal.has(name)
                 });
             }
-
-            const maxRate = Math.max(...resultList.map(p => p.rawRate), 0.0001);
-            resultList.forEach(p => {
-                // 四捨五入至小數點後兩位
-                p.totalScore = Math.round((60 + (p.rawRate / maxRate) * 40) * 100) / 100;
-            });
 
             return resultList.sort((a, b) => b.totalScore - a.totalScore);
         }
